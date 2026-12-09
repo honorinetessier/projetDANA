@@ -1,0 +1,130 @@
+TEST REQUETES NOMMEES : 
+
+avec groupe 10 : 
+# Quelles communes sont proches du pont de Noirmoutier ?
+
+PREFIX gn:<https://www.geonames.org/ontology#>
+PREFIX igeo:<http://rdf.insee.fr/def/geo#>
+PREFIX wgs84:<http://www.w3.org/2003/01/geo/wgs84_pos#>
+
+SELECT ?pont ?nomPont ?nomCommune ?codeINSEE ?lat ?long
+WHERE {
+  ?pont gn:geonamesID 11747766 ;
+        gn:name ?nomPont ;
+        gn:lat ?latPont ;
+        gn:long ?longPont .
+
+  GRAPH <http://example.org/communes> {
+    ?commune igeo:nom ?nomCommune ;
+             igeo:codeINSEE ?codeINSEE ;
+             wgs84:lat ?lat ;
+             wgs84:long ?long .
+  }
+
+  FILTER(ABS(?lat - ?latPont) < 0.2)
+  FILTER(ABS(?long - ?longPont) < 0.2)
+}
+
+
+avec GROUPE 10 + 6 
+# Musées proches du pont de Noirmoutier
+
+PREFIX gn:     <https://www.geonames.org/ontology#>
+PREFIX schema: <http://schema.org/>
+PREFIX igeo:   <http://rdf.insee.fr/def/geo#>
+PREFIX dbo:    <http://dbpedia.org/ontology/>
+PREFIX wgs84:  <http://www.w3.org/2003/01/geo/wgs84_pos#>
+
+SELECT ?nomMusee (STR(?codePostalMusee) AS ?codePostal)
+       ?nomCommune ?codeINSEE ?musee ?commune
+WHERE {
+  ?pont gn:geonamesID 11747766 ;
+        gn:lat ?latPont ;
+        gn:long ?longPont .
+
+  GRAPH <http://example.org/communes> {
+    ?commune igeo:nom ?nomCommune ;
+             igeo:codeINSEE ?codeINSEE ;
+             dbo:postalCode ?codePostalCommune ;
+             wgs84:lat ?latCommune ;
+             wgs84:long ?longCommune .
+  }
+
+  FILTER(ABS(?latCommune - ?latPont) < 0.2)
+  FILTER(ABS(?longCommune - ?longPont) < 0.2)
+
+  GRAPH <http://example.org/musees> {
+    ?musee schema:name ?nomMusee ;
+           schema:postalCode ?codePostalMusee .
+  }
+
+  FILTER(STR(?codePostalMusee) = STR(?codePostalCommune))
+}
+
+
+
+
+avec groupe 10 + 6 + 12 
+#Musées et monuments prochent du pont de Noirmoutier
+
+PREFIX gn:     <https://www.geonames.org/ontology#>
+PREFIX schema: <http://schema.org/>
+PREFIX igeo:   <http://rdf.insee.fr/def/geo#>
+PREFIX dbo:    <http://dbpedia.org/ontology/>
+PREFIX geo:    <http://www.w3.org/2003/01/geo/wgs84_pos#>
+PREFIX mo:     <http://example.org/monuments/ontology#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?typeLieu ?nom ?codePostal ?nomCommune ?codeINSEE
+       ?lieu ?latitude ?longitude
+WHERE {
+  ?pont gn:geonamesID 11747766 ;
+        gn:lat ?latPont ;
+        gn:long ?longPont .
+
+  {
+    {
+      GRAPH <http://example.org/communes> {
+        ?commune igeo:nom ?nomCommune ;
+                 igeo:codeINSEE ?codeINSEE ;
+                 dbo:postalCode ?codePostalCommune ;
+                 geo:lat ?latitude ;
+                 geo:long ?longitude .
+      }
+
+      FILTER(ABS(?latitude - ?latPont) < 0.2)
+      FILTER(ABS(?longitude - ?longPont) < 0.2)
+
+      GRAPH <http://example.org/musees> {
+        ?lieu a ?typeLieu ;
+              schema:name ?nom ;
+              schema:postalCode ?codePostal .
+      }
+
+      FILTER(?typeLieu = schema:Museum)
+      FILTER(STR(?codePostal) = STR(?codePostalCommune))
+    }
+
+    UNION
+
+    {
+      GRAPH <http://example.org/monuments> {
+        ?lieu a ?typeLieu ;
+              rdfs:label ?nom ;
+              geo:lat ?latitude ;
+              geo:long ?longitude .
+      }
+
+      FILTER(?typeLieu = mo:Monument)
+      FILTER(ABS(?latitude - ?latPont) < 0.2)
+      FILTER(ABS(?longitude - ?longPont) < 0.2)
+    }
+  }
+}
+ORDER BY ?typeLieu ?nom
+
+
+
+-> après visio avec prof modification pour utiliser SERVICE (gère le problème des graphes nommées avec fuseki)
+
+

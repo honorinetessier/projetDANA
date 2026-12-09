@@ -1,0 +1,61 @@
+Which museums and protected monuments are located near the Pont de Noirmoutier? 
+
+PREFIX gn:     <https://www.geonames.org/ontology#>
+PREFIX schema: <http://schema.org/>
+PREFIX igeo:   <http://rdf.insee.fr/def/geo#>
+PREFIX dbo:    <http://dbpedia.org/ontology/>
+PREFIX geo:    <http://www.w3.org/2003/01/geo/wgs84_pos#>
+PREFIX mo:     <http://example.org/monuments/ontology#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?typeLieu ?nom ?codePostal ?nomCommune ?codeINSEE
+       ?lieu ?latitude ?longitude
+WHERE {
+  {
+    {
+      ?pont gn:geonamesID 11747766 ;
+            gn:lat ?latPont ;
+            gn:long ?longPont .
+
+      SERVICE <http://localhost:3030/G10-commune/query> {
+        ?commune igeo:nom ?nomCommune ;
+                 igeo:codeINSEE ?codeINSEE ;
+                 dbo:postalCode ?codePostalCommune ;
+                 geo:lat ?latitude ;
+                 geo:long ?longitude .
+      }
+
+      FILTER(ABS(?latitude - ?latPont) < 0.2)
+      FILTER(ABS(?longitude - ?longPont) < 0.2)
+
+      SERVICE <http://localhost:3030/G6-musee/query> {
+        ?lieu a ?typeLieu ;
+              schema:name ?nom ;
+              schema:postalCode ?codePostal .
+      }
+
+      FILTER(?typeLieu = schema:Museum)
+      FILTER(STR(?codePostal) = STR(?codePostalCommune))
+    }
+
+    UNION
+
+    {
+      ?pont gn:geonamesID 11747766 ;
+            gn:lat ?latPont ;
+            gn:long ?longPont .
+
+      SERVICE <http://localhost:3030/G12-monument/query> {
+        ?lieu a ?typeLieu ;
+              rdfs:label ?nom ;
+              geo:lat ?latitude ;
+              geo:long ?longitude .
+      }
+
+      FILTER(?typeLieu = mo:Monument)
+      FILTER(ABS(?latitude - ?latPont) < 0.2)
+      FILTER(ABS(?longitude - ?longPont) < 0.2)
+    }
+  }
+}
+ORDER BY ?typeLieu ?nom
